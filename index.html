@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Học Tiếng Động Vật - Animal Sounds</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .playing-card {
+      animation: pulseRing 1.2s infinite;
+      border-color: #10b981 !important;
+      background-color: #ecfdf5 !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xl shadow-sm">🐾</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">Học Tiếng Động Vật</h1>
+          <p class="text-xs text-slate-500"><span id="total-count">56</span> loài · Tách file MP3 thư mục <code class="bg-slate-100 px-1 py-0.5 rounded text-emerald-700 font-semibold">sounds/</code></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-mode-learn" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
+          Khám phá
+        </button>
+        <button id="btn-mode-quiz" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Đoán tiếng
+        </button>
+        <button id="btn-mp3-list" type="button" class="px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5" title="Xem danh sách tên file MP3">
+          <span>📁</span>
+          <span class="hidden sm:inline">DS file MP3</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+    <!-- LEARN VIEW -->
+    <section id="view-learn" class="space-y-5">
+      <!-- Controls Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <!-- Search -->
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+            <input id="search-input" type="text" placeholder="Tìm con vật (VD: chó, sư tử, owl, cá voi...)"
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+            <button id="btn-clear-search" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm">✕</button>
+          </div>
+
+          <!-- Audio & Speech Options -->
+          <div class="flex flex-wrap items-center gap-3 text-sm">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
+              <input id="toggle-speak" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>Đọc tên</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
+              <input id="toggle-loop" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>Lặp lại</span>
+            </label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-500 text-xs">🔊</span>
+              <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.9" class="w-20 accent-emerald-600 cursor-pointer" aria-label="Âm lượng" />
+            </div>
+            <button id="btn-stop-all" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold transition">
+              Dừng
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- Status / Active Sound Banner -->
+      <div id="now-playing-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="np-emoji" class="text-2xl">🐶</span>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-emerald-950 truncate">
+              <span id="np-name">Chó</span> <span class="font-normal text-emerald-700">· "<span id="np-sound">Gâu gâu!</span>"</span>
+            </p>
+            <p class="text-xs text-emerald-700 truncate">
+              File: <code id="np-file" class="font-mono bg-white/80 px-1.5 py-0.5 rounded">sounds/cho.mp3</code>
+              <span id="np-mode-badge" class="ml-1.5 text-[11px] font-medium"></span>
+            </p>
+          </div>
+        </div>
+        <button id="np-stop" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-white text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">
+          Tắt tiếng
+        </button>
+      </div>
+
+      <!-- Animal Grid -->
+      <div id="animal-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-slate-300">
+        <p class="text-3xl mb-2">🔎</p>
+        <p class="font-semibold text-slate-700">Không tìm thấy con vật phù hợp</p>
+        <p class="text-sm text-slate-500 mt-1">Thử từ khóa khác hoặc chọn danh mục "Tất cả".</p>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="hidden max-w-2xl mx-auto">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Thử thách đoán tiếng động vật</h2>
+            <p class="text-xs text-slate-500">Nghe âm thanh và chọn đúng con vật</p>
+          </div>
+          <div class="flex items-center gap-3 text-sm font-bold">
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Điểm: <span id="quiz-score">0</span></span>
+            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-700">🔥 <span id="quiz-streak">0</span></span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-6 text-center space-y-3 border border-slate-100">
+          <button id="quiz-play-btn" type="button" class="mx-auto w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-3xl shadow-md flex items-center justify-center transition active:scale-95">
+            🔊
+          </button>
+          <p class="text-sm font-semibold text-slate-700">Bấm loa để nghe lại tiếng kêu</p>
+          <p id="quiz-hint" class="text-xs text-slate-500">Gợi ý tiếng kêu: <span id="quiz-sound-text" class="font-semibold text-slate-700">...</span></p>
+          <p id="quiz-file-ref" class="text-[11px] font-mono text-slate-400"></p>
+        </div>
+
+        <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div id="quiz-feedback" class="hidden rounded-xl p-3.5 text-sm font-medium flex items-center justify-between gap-3">
+          <span id="quiz-feedback-text"></span>
+          <button id="quiz-next-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shrink-0">
+            Câu tiếp theo →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Danh sách file MP3 -->
+  <div id="mp3-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-slate-900">Danh sách file MP3 cần đặt trong thư mục <code class="text-emerald-700">sounds/</code></h3>
+          <p class="text-xs text-slate-500 mt-0.5">Chỉ cần đặt đúng tên file vào thư mục <code>sounds/</code> cạnh file HTML này là tự động phát.</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">Tổng cộng: <span id="modal-count">56</span> file</span>
+          <div class="flex gap-2">
+            <button id="btn-copy-mp3" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
+              📋 Sao chép danh sách
+            </button>
+            <button id="btn-download-mp3-txt" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">
+              ⬇ Tải danh_sach_mp3.txt
+            </button>
+          </div>
+        </div>
+        <div id="mp3-table-wrap" class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2">#</th>
+                <th class="px-3 py-2">Con vật</th>
+                <th class="px-3 py-2">Đường dẫn file gọi trong code</th>
+              </tr>
+            </thead>
+            <tbody id="mp3-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg max-w-md text-center"></div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH ĐƯỜNG DẪN THƯ MỤC MP3 (Bạn có thể đổi thành './mp3/' hoặc CDN)
+    // =========================================================================
+    const SOUND_BASE_PATH = 'sounds/';
+
+    // =========================================================================
+    // DANH SÁCH ĐỘNG VẬT (56 LOÀI) - CHỈ CẦN ĐẶT ĐÚNG TÊN FILE .MP3 TƯƠNG ỨNG
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'all', label: 'Tất cả', icon: '🌍' },
+      { id: 'pet', label: 'Thú cưng', icon: '🐶' },
+      { id: 'farm', label: 'Nông trại', icon: '🐄' },
+      { id: 'wild', label: 'Hoang dã', icon: '🦁' },
+      { id: 'bird', label: 'Chim chóc', icon: '🦜' },
+      { id: 'water', label: 'Dưới nước', icon: '🐳' },
+      { id: 'insect', label: 'Côn trùng & Bò sát', icon: '🐸' }
+    ];
+
+    const ANIMALS = [
+      // Thú cưng (Pet)
+      { id: 'cho', vi: 'Chó', en: 'Dog', soundText: 'Gâu gâu!', category: 'pet', emoji: '🐶', file: 'cho.mp3', synth: [320, 220, 0.14, 2] },
+      { id: 'meo', vi: 'Mèo', en: 'Cat', soundText: 'Meo meo', category: 'pet', emoji: '🐱', file: 'meo.mp3', synth: [620, 440, 0.35, 1] },
+      { id: 'chuot-hamster', vi: 'Chuột Hamster', en: 'Hamster', soundText: 'Chít chít', category: 'pet', emoji: '🐹', file: 'chuot-hamster.mp3', synth: [1500, 1850, 0.08, 3] },
+      { id: 'tho', vi: 'Thỏ', en: 'Rabbit', soundText: 'Khịt khịt', category: 'pet', emoji: '🐰', file: 'tho.mp3', synth: [450, 520, 0.09, 2] },
+      { id: 'vet', vi: 'Vẹt', en: 'Parrot', soundText: 'Quác quác!', category: 'pet', emoji: '🦜', file: 'vet.mp3', synth: [920, 680, 0.16, 2] },
+      { id: 'rua', vi: 'Rùa', en: 'Turtle', soundText: 'Phì khẽ', category: 'pet', emoji: '🐢', file: 'rua.mp3', synth: [220, 180, 0.25, 1] },
+
+      // Nông trại (Farm)
+      { id: 'bo', vi: 'Bò', en: 'Cow', soundText: 'Ùm bò...', category: 'farm', emoji: '🐄', file: 'bo.mp3', synth: [150, 115, 0.55, 1] },
+      { id: 'lon', vi: 'Lợn (Heo)', en: 'Pig', soundText: 'Ủn ỉn', category: 'farm', emoji: '🐷', file: 'lon.mp3', synth: [190, 140, 0.16, 3] },
+      { id: 'ga-trong', vi: 'Gà trống', en: 'Rooster', soundText: 'Ò ó o o!', category: 'farm', emoji: '🐓', file: 'ga-trong.mp3', synth: [580, 820, 0.18, 3] },
+      { id: 'ga-mai', vi: 'Gà mái', en: 'Hen', soundText: 'Cục tác cục tác', category: 'farm', emoji: '🐔', file: 'ga-mai.mp3', synth: [520, 430, 0.1, 4] },
+      { id: 'ga-con', vi: 'Gà con', en: 'Chick', soundText: 'Chiếp chiếp', category: 'farm', emoji: '🐥', file: 'ga-con.mp3', synth: [1650, 1950, 0.07, 3] },
+      { id: 'vit', vi: 'Vịt', en: 'Duck', soundText: 'Quạc quạc', category: 'farm', emoji: '🦆', file: 'vit.mp3', synth: [420, 340, 0.14, 3] },
+      { id: 'ngan-ngong', vi: 'Ngỗng', en: 'Goose', soundText: 'Kẹc kẹc!', category: 'farm', emoji: '🦢', file: 'ngong.mp3', synth: [490, 380, 0.22, 2] },
+      { id: 'cuu', vi: 'Cừu', en: 'Sheep', soundText: 'Be be...', category: 'farm', emoji: '🐑', file: 'cuu.mp3', synth: [330, 290, 0.32, 2] },
+      { id: 'de', vi: 'Dê', en: 'Goat', soundText: 'Be he he!', category: 'farm', emoji: '🐐', file: 'de.mp3', synth: [380, 310, 0.28, 2] },
+      { id: 'ngua', vi: 'Ngựa', en: 'Horse', soundText: 'Hí hí hí!', category: 'farm', emoji: '🐴', file: 'ngua.mp3', synth: [720, 320, 0.4, 1] },
+      { id: 'lua', vi: 'Lừa', en: 'Donkey', soundText: 'Hí ho!', category: 'farm', emoji: '🫏', file: 'lua.mp3', synth: [560, 220, 0.28, 2] },
+      { id: 'trau', vi: 'Trâu', en: 'Buffalo', soundText: 'Nghé ọ...', category: 'farm', emoji: '🐃', file: 'trau.mp3', synth: [130, 95, 0.6, 1] },
+      { id: 'ga-tay', vi: 'Gà tây', en: 'Turkey', soundText: 'Cục cục cục', category: 'farm', emoji: '🦃', file: 'ga-tay.mp3', synth: [620, 480, 0.08, 4] },
+
+      // Hoang dã (Wild)
+      { id: 'su-tu', vi: 'Sư tử', en: 'Lion', soundText: 'Gầm gừ!', category: 'wild', emoji: '🦁', file: 'su-tu.mp3', synth: [120, 75, 0.6, 1] },
+      { id: 'ho', vi: 'Hổ', en: 'Tiger', soundText: 'Gừm...!', category: 'wild', emoji: '🐯', file: 'ho.mp3', synth: [135, 80, 0.55, 1] },
+      { id: 'voi', vi: 'Voi', en: 'Elephant', soundText: 'Éc éc (rống)', category: 'wild', emoji: '🐘', file: 'voi.mp3', synth: [280, 580, 0.45, 1] },
+      { id: 'khi', vi: 'Khỉ', en: 'Monkey', soundText: 'Khẹc khẹc!', category: 'wild', emoji: '🐒', file: 'khi.mp3', synth: [780, 1080, 0.1, 3] },
+      { id: 'tinh-tinh', vi: 'Tinh tinh', en: 'Gorilla', soundText: 'Hú hú!', category: 'wild', emoji: '🦍', file: 'tinh-tinh.mp3', synth: [210, 140, 0.24, 2] },
+      { id: 'soi', vi: 'Chó sói', en: 'Wolf', soundText: 'Hú ú u...', category: 'wild', emoji: '🐺', file: 'soi.mp3', synth: [340, 540, 0.7, 1] },
+      { id: 'cao', vi: 'Cáo', en: 'Fox', soundText: 'Ác ác!', category: 'wild', emoji: '🦊', file: 'cao.mp3', synth: [820, 620, 0.14, 2] },
+      { id: 'gau', vi: 'Gấu', en: 'Bear', soundText: 'Gừ gừ!', category: 'wild', emoji: '🐻', file: 'gau.mp3', synth: [110, 85, 0.5, 1] },
+      { id: 'gau-truc', vi: 'Gấu trúc', en: 'Panda', soundText: 'Éc khẽ', category: 'wild', emoji: '🐼', file: 'gau-truc.mp3', synth: [420, 360, 0.2, 2] },
+      { id: 'huou', vi: 'Hươu / Nai', en: 'Deer', soundText: 'Rống khẽ', category: 'wild', emoji: '🦌', file: 'huou.mp3', synth: [260, 210, 0.35, 1] },
+      { id: 'ngua-van', vi: 'Ngựa vằn', en: 'Zebra', soundText: 'Khịt hí!', category: 'wild', emoji: '🦓', file: 'ngua-van.mp3', synth: [600, 380, 0.22, 2] },
+      { id: 'te-giac', vi: 'Tê giác', en: 'Rhino', soundText: 'Phì phì', category: 'wild', emoji: '🦏', file: 'te-giac.mp3', synth: [140, 100, 0.4, 1] },
+      { id: 'ha-ma', vi: 'Hà mã', en: 'Hippo', soundText: 'Òm òm!', category: 'wild', emoji: '🦛', file: 'ha-ma.mp3', synth: [105, 70, 0.55, 1] },
+      { id: 'lac-da', vi: 'Lạc đà', en: 'Camel', soundText: 'Khặc khặc', category: 'wild', emoji: '🐪', file: 'lac-da.mp3', synth: [180, 130, 0.35, 2] },
+      { id: 'kangaroo', vi: 'Chuột túi', en: 'Kangaroo', soundText: 'Khục khục', category: 'wild', emoji: '🦘', file: 'kangaroo.mp3', synth: [260, 210, 0.16, 2] },
+      { id: 'doi', vi: 'Dơi', en: 'Bat', soundText: 'Chít chít (siêu âm)', category: 'wild', emoji: '🦇', file: 'doi.mp3', synth: [1900, 2300, 0.05, 4] },
+
+      // Chim chóc (Bird)
+      { id: 'chim-se', vi: 'Chim sẻ', en: 'Sparrow', soundText: 'Chích chích!', category: 'bird', emoji: '🐦', file: 'chim-se.mp3', synth: [1700, 2100, 0.07, 4] },
+      { id: 'cu-meo', vi: 'Cú mèo', en: 'Owl', soundText: 'Hú... hú...', category: 'bird', emoji: '🦉', file: 'cu-meo.mp3', synth: [420, 340, 0.4, 2] },
+      { id: 'dai-bang', vi: 'Đại bàng', en: 'Eagle', soundText: 'Kéc kéc!', category: 'bird', emoji: '🦅', file: 'dai-bang.mp3', synth: [1200, 880, 0.25, 2] },
+      { id: 'qua', vi: 'Quạ', en: 'Crow', soundText: 'Quạ quạ!', category: 'bird', emoji: '🐦‍⬛', file: 'qua.mp3', synth: [460, 350, 0.22, 2] },
+      { id: 'bo-cau', vi: 'Bồ câu', en: 'Pigeon', soundText: 'Gù gù...', category: 'bird', emoji: '🕊️', file: 'bo-cau.mp3', synth: [340, 300, 0.22, 3] },
+      { id: 'chim-cong', vi: 'Chim công', en: 'Peacock', soundText: 'Kêu vang!', category: 'bird', emoji: '🦚', file: 'chim-cong.mp3', synth: [880, 620, 0.3, 2] },
+      { id: 'chim-canh-cut', vi: 'Chim cánh cụt', en: 'Penguin', soundText: 'Éc éc!', category: 'bird', emoji: '🐧', file: 'chim-canh-cut.mp3', synth: [640, 520, 0.14, 2] },
+      { id: 'hong-hac', vi: 'Hồng hạc', en: 'Flamingo', soundText: 'Kêu khàn', category: 'bird', emoji: '🦩', file: 'hong-hac.mp3', synth: [520, 440, 0.2, 2] },
+      { id: 'go-kien', vi: 'Gõ kiến', en: 'Woodpecker', soundText: 'Cộc cộc cộc!', category: 'bird', emoji: '🪵', file: 'go-kien.mp3', synth: [300, 240, 0.04, 6] },
+
+      // Dưới nước (Water)
+      { id: 'ca-heo', vi: 'Cá heo', en: 'Dolphin', soundText: 'Huýt huýt!', category: 'water', emoji: '🐬', file: 'ca-heo.mp3', synth: [1400, 2200, 0.14, 3] },
+      { id: 'ca-voi', vi: 'Cá voi', en: 'Whale', soundText: 'Hú trầm...', category: 'water', emoji: '🐳', file: 'ca-voi.mp3', synth: [180, 120, 0.8, 1] },
+      { id: 'hai-cau', vi: 'Hải cẩu', en: 'Seal', soundText: 'Ọc ọc!', category: 'water', emoji: '🦭', file: 'hai-cau.mp3', synth: [300, 220, 0.16, 3] },
+      { id: 'ca-sau', vi: 'Cá sấu', en: 'Crocodile', soundText: 'Gừ trầm', category: 'water', emoji: '🐊', file: 'ca-sau.mp3', synth: [95, 65, 0.55, 1] },
+
+      // Côn trùng & Bò sát (Insect & Reptile)
+      { id: 'ech', vi: 'Ếch', en: 'Frog', soundText: 'Ộp ộp!', category: 'insect', emoji: '🐸', file: 'ech.mp3', synth: [240, 160, 0.15, 2] },
+      { id: 'ran', vi: 'Rắn', en: 'Snake', soundText: 'Xì xì...', category: 'insect', emoji: '🐍', file: 'ran.mp3', synth: [1800, 1200, 0.45, 1] },
+      { id: 'ong', vi: 'Ong', en: 'Bee', soundText: 'Vù vù...', category: 'insect', emoji: '🐝', file: 'ong.mp3', synth: [240, 260, 0.5, 1] },
+      { id: 'muoi', vi: 'Muỗi', en: 'Mosquito', soundText: 'Vo ve...', category: 'insect', emoji: '🦟', file: 'muoi.mp3', synth: [720, 760, 0.5, 1] },
+      { id: 'de-men', vi: 'Dế mèn', en: 'Cricket', soundText: 'Rích rích!', category: 'insect', emoji: '🦗', file: 'de-men.mp3', synth: [2100, 2200, 0.06, 5] },
+      { id: 've-sau', vi: 'Ve sầu', en: 'Cicada', soundText: 'Ve ve ve...', category: 'insect', emoji: '🪲', file: 've-sau.mp3', synth: [1850, 1950, 0.4, 2] },
+      { id: 'ruoi', vi: 'Ruồi', en: 'Fly', soundText: 'Vù vo...', category: 'insect', emoji: '🪰', file: 'ruoi.mp3', synth: [340, 380, 0.35, 1] },
+      { id: 'bo-cap', vi: 'Tắc kè', en: 'Gecko', soundText: 'Tắc kè!', category: 'insect', emoji: '🦎', file: 'tac-ke.mp3', synth: [580, 400, 0.16, 2] }
+    ];
+
+    // =========================================================================
+    // STATE & AUDIO ENGINE
+    // =========================================================================
+    const state = {
+      mode: 'learn', // 'learn' | 'quiz'
+      category: 'all',
+      search: '',
+      playingId: null,
+      volume: 0.9,
+      loop: false,
+      speakName: true,
+      quiz: { current: null, options: [], answered: false, score: 0, streak: 0 }
+    };
+
+    let currentAudio = null;
+    let audioCtx = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function stopAllAudio() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (_) {}
+      state.playingId = null;
+      document.getElementById('now-playing-bar').classList.add('hidden');
+      renderGrid();
+    }
+
+    // Fallback Web Audio synth khi chưa có file .mp3 trong thư mục sounds/
+    function playFallbackSynth(animal) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const [startF, endF, dur, count] = animal.synth || [440, 330, 0.2, 2];
+        const now = audioCtx.currentTime;
+        for (let i = 0; i < count; i++) {
+          const t0 = now + i * (dur + 0.06);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = startF < 200 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(startF, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endF), t0 + dur);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.22 * state.volume, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+      } catch (_) {}
+    }
+
+    function speakAnimalName(animal) {
+      if (!state.speakName) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(animal.vi);
+        utter.lang = 'vi-VN';
+        utter.volume = state.volume;
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function playAnimalSound(animal, { isQuiz = false } = {}) {
+      stopAllAudio();
+      state.playingId = animal.id;
+
+      const filePath = SOUND_BASE_PATH + animal.file;
+      if (!isQuiz) {
+        updateNowPlaying(animal, filePath, 'Đang gọi file MP3...');
+        renderGrid();
+        speakAnimalName(animal);
+      }
+
+      const audio = new Audio(filePath);
+      audio.volume = state.volume;
+      audio.loop = !isQuiz && state.loop;
+      currentAudio = audio;
+
+      let handledFallback = false;
+      const triggerFallback = () => {
+        if (handledFallback) return;
+        handledFallback = true;
+        playFallbackSynth(animal);
+        if (!isQuiz) {
+          document.getElementById('np-mode-badge').textContent = '(Mô phỏng · chưa có file MP3)';
+          showToast(`Chưa thấy ${filePath} — đang phát âm mô phỏng`);
+        }
+        const totalMs = ((animal.synth?.[2] || 0.2) + 0.06) * (animal.synth?.[3] || 1) * 1000 + 300;
+        setTimeout(() => {
+          if (state.playingId === animal.id && !state.loop) {
+            state.playingId = null;
+            renderGrid();
+          }
+        }, totalMs);
+      };
+
+      audio.addEventListener('playing', () => {
+        if (!isQuiz) {
+          document.getElementById('np-mode-badge').textContent = '(File MP3 thật)';
+        }
+      });
+
+      audio.addEventListener('ended', () => {
+        if (!audio.loop && state.playingId === animal.id) {
+          state.playingId = null;
+          renderGrid();
+        }
+      });
+
+      audio.addEventListener('error', triggerFallback);
+      audio.play().catch(triggerFallback);
+    }
+
+    function updateNowPlaying(animal, filePath, badge) {
+      document.getElementById('np-emoji').textContent = animal.emoji;
+      document.getElementById('np-name').textContent = `${animal.vi} (${animal.en})`;
+      document.getElementById('np-sound').textContent = animal.soundText;
+      document.getElementById('np-file').textContent = filePath;
+      document.getElementById('np-mode-badge').textContent = badge;
+      document.getElementById('now-playing-bar').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // RENDER UI
+    // =========================================================================
+    function renderCategories() {
+      const wrap = document.getElementById('category-tabs');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat.id;
+        const count = cat.id === 'all'
+          ? ANIMALS.length
+          : ANIMALS.filter(a => a.category === cat.id).length;
+        return `
+          <button type="button" data-cat="${cat.id}"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+              active
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }">
+            <span>${cat.icon}</span>
+            <span>${cat.label}</span>
+            <span class="opacity-75">(${count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getFilteredAnimals() {
+      const q = state.search.trim().toLowerCase();
+      return ANIMALS.filter(a => {
+        const matchCat = state.category === 'all' || a.category === state.category;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          a.vi.toLowerCase().includes(q) ||
+          a.en.toLowerCase().includes(q) ||
+          a.soundText.toLowerCase().includes(q) ||
+          a.file.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('animal-grid');
+      const empty = document.getElementById('empty-state');
+      const list = getFilteredAnimals();
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(a => {
+        const isPlaying = state.playingId === a.id;
+        return `
+          <button type="button" data-animal-id="${a.id}"
+            class="group text-left bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md hover:border-emerald-300 transition flex flex-col items-center text-center gap-2 ${isPlaying ? 'playing-card' : ''}">
+            <div class="w-16 h-16 rounded-2xl bg-slate-50 group-hover:bg-emerald-50 flex items-center justify-center text-4xl transition">
+              ${a.emoji}
+            </div>
+            <div class="w-full">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">${a.vi}</h3>
+              <p class="text-xs text-slate-500 truncate">${a.en}</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold">
+              "${a.soundText}"
+            </span>
+            <span class="text-[10px] font-mono text-slate-400 truncate max-w-full">
+              ${a.file}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // QUIZ LOGIC
+    // =========================================================================
+    function startQuizRound() {
+      const pool = [...ANIMALS];
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = pool
+        .filter(a => a.id !== target.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+      state.quiz.current = target;
+      state.quiz.options = options;
+      state.quiz.answered = false;
+
+      document.getElementById('quiz-sound-text').textContent = `"${target.soundText}"`;
+      document.getElementById('quiz-file-ref').textContent = `File: ${SOUND_BASE_PATH}${target.file}`;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+
+      renderQuizOptions();
+      playAnimalSound(target, { isQuiz: true });
+    }
+
+    function renderQuizOptions() {
+      const wrap = document.getElementById('quiz-options');
+      wrap.innerHTML = state.quiz.options.map(opt => `
+        <button type="button" data-quiz-id="${opt.id}"
+          class="p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 transition flex items-center gap-3 text-left">
+          <span class="text-3xl">${opt.emoji}</span>
+          <div>
+            <p class="font-bold text-slate-900 text-sm">${opt.vi}</p>
+            <p class="text-xs text-slate-500">${opt.en}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function handleQuizAnswer(selectedId) {
+      if (state.quiz.answered) return;
+      state.quiz.answered = true;
+      const correct = state.quiz.current.id === selectedId;
+
+      if (correct) {
+        state.quiz.score += 10;
+        state.quiz.streak += 1;
+      } else {
+        state.quiz.streak = 0;
+      }
+
+      document.getElementById('quiz-score').textContent = state.quiz.score;
+      document.getElementById('quiz-streak').textContent = state.quiz.streak;
+
+      const buttons = document.querySelectorAll('#quiz-options button');
+      buttons.forEach(btn => {
+        const id = btn.dataset.quizId;
+        btn.disabled = true;
+        if (id === state.quiz.current.id) {
+          btn.classList.add('border-emerald-500', 'bg-emerald-50');
+        } else if (id === selectedId && !correct) {
+          btn.classList.add('border-rose-500', 'bg-rose-50');
+        } else {
+          btn.classList.add('opacity-60');
+        }
+      });
+
+      const fb = document.getElementById('quiz-feedback');
+      const fbText = document.getElementById('quiz-feedback-text');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800');
+      if (correct) {
+        fb.classList.add('bg-emerald-50', 'text-emerald-800');
+        fbText.textContent = `Chính xác! Đó là ${state.quiz.current.vi} (${state.quiz.current.emoji}).`;
+      } else {
+        fb.classList.add('bg-rose-50', 'text-rose-800');
+        fbText.textContent = `Chưa đúng rồi! Đáp án là ${state.quiz.current.vi} (${state.quiz.current.emoji}).`;
+      }
+    }
+
+    // =========================================================================
+    // MODAL DANH SÁCH MP3
+    // =========================================================================
+    function renderMp3Modal() {
+      document.getElementById('modal-count').textContent = ANIMALS.length;
+      document.getElementById('mp3-table-body').innerHTML = ANIMALS.map((a, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-1.5 text-slate-400">${idx + 1}</td>
+          <td class="px-3 py-1.5 font-medium text-slate-800">${a.emoji} ${a.vi}</td>
+          <td class="px-3 py-1.5 font-mono text-emerald-700">${SOUND_BASE_PATH}${a.file}</td>
+        </tr>
+      `).join('');
+    }
+
+    function getMp3ListText() {
+      return ANIMALS.map(a => `${SOUND_BASE_PATH}${a.file}\t# ${a.vi} (${a.en})`).join('\n');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('category-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      renderCategories();
+      renderGrid();
+    });
+
+    document.getElementById('animal-grid').addEventListener('click', (e) => {
+      const card = e.target.closest('button[data-animal-id]');
+      if (!card) return;
+      const animal = ANIMALS.find(a => a.id === card.dataset.animalId);
+      if (animal) playAnimalSound(animal);
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      document.getElementById('btn-clear-search').classList.toggle('hidden', !state.search);
+      renderGrid();
+    });
+
+    document.getElementById('btn-clear-search').addEventListener('click', () => {
+      state.search = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('btn-clear-search').classList.add('hidden');
+      renderGrid();
+    });
+
+    document.getElementById('toggle-speak').addEventListener('change', (e) => {
+      state.speakName = e.target.checked;
+    });
+
+    document.getElementById('toggle-loop').addEventListener('change', (e) => {
+      state.loop = e.target.checked;
+      if (currentAudio) currentAudio.loop = state.loop;
+    });
+
+    document.getElementById('volume-slider').addEventListener('input', (e) => {
+      state.volume = parseFloat(e.target.value);
+      if (currentAudio) currentAudio.volume = state.volume;
+    });
+
+    document.getElementById('btn-stop-all').addEventListener('click', stopAllAudio);
+    document.getElementById('np-stop').addEventListener('click', stopAllAudio);
+
+    // Switch Modes
+    document.getElementById('btn-mode-learn').addEventListener('click', () => {
+      state.mode = 'learn';
+      stopAllAudio();
+      document.getElementById('view-learn').classList.remove('hidden');
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('btn-mode-learn').className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white shadow-sm transition';
+      document.getElementById('btn-mode-quiz').className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    });
+
+    document.getElementById('btn-mode-quiz').addEventListener('click', () => {
+      state.mode = 'quiz';
+      stopAllAudio();
+      document.getElementById('view-learn').classList.add('hidden');
+      document.getElementById('view-quiz').classList.remove('hidden');
+      document.getElementById('btn-mode-quiz').className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white shadow-sm transition';
+      document.getElementById('btn-mode-learn').className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      startQuizRound();
+    });
+
+    document.getElementById('quiz-play-btn').addEventListener('click', () => {
+      if (state.quiz.current) playAnimalSound(state.quiz.current, { isQuiz: true });
+    });
+
+    document.getElementById('quiz-options').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-quiz-id]');
+      if (btn) handleQuizAnswer(btn.dataset.quizId);
+    });
+
+    document.getElementById('quiz-next-btn').addEventListener('click', startQuizRound);
+
+    // Modal handlers
+    document.getElementById('btn-mp3-list').addEventListener('click', () => {
+      renderMp3Modal();
+      document.getElementById('mp3-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('mp3-modal').classList.add('hidden');
+    });
+
+    document.getElementById('mp3-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'mp3-modal') e.target.classList.add('hidden');
+    });
+
+    document.getElementById('btn-copy-mp3').addEventListener('click', () => {
+      const text = getMp3ListText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Đã sao chép danh sách 56 file MP3!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Đã sao chép danh sách 56 file MP3!');
+      }
+    });
+
+    document.getElementById('btn-download-mp3-txt').addEventListener('click', () => {
+      const blob = new Blob([getMp3ListText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'danh_sach_mp3.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Init
+    document.getElementById('total-count').textContent = ANIMALS.length;
+    renderCategories();
+    renderGrid();
+  </script>
+</body>
+</html>
